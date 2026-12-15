@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DataLink: placement analytics</title>
+<meta name="claude:search" content="A prototype placement analytics dashboard with sample data. Filter by branch and year to see placement rate, packages, recruiters and linked student records.">
+<style>
+:root{color-scheme:light;--bg:#f4f6fb;--card:#fff;--ink:#26324b;--mute:#5f6b83;--line:#e3e8f1;--blue:#4e68bf;--blue-soft:#8293d4;--gold:#a96d35;--gold-soft:#d5a56d;--track:#edf0f7;--table-head:#f7f8fc;--wash:rgba(116,139,205,.12);--shadow:0 8px 24px rgba(37,52,91,.06)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:light;--bg:#f7f1e5;--card:#fffdf8;--ink:#332f28;--mute:#71695d;--line:#e8dfce;--blue:#4e68bf;--blue-soft:#8293d4;--gold:#9b6530;--gold-soft:#c28f50;--track:#efe7d8;--table-head:#fbf7ef;--wash:rgba(201,157,91,.16);--shadow:0 8px 24px rgba(89,66,34,.08)}}
+:root[data-theme="dark"]{color-scheme:light;--bg:#f7f1e5;--card:#fffdf8;--ink:#332f28;--mute:#71695d;--line:#e8dfce;--blue:#4e68bf;--blue-soft:#8293d4;--gold:#9b6530;--gold-soft:#c28f50;--track:#efe7d8;--table-head:#fbf7ef;--wash:rgba(201,157,91,.16);--shadow:0 8px 24px rgba(89,66,34,.08)}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}*{box-sizing:inherit}
+body{margin:0;background:radial-gradient(ellipse at 12% 0%,var(--wash),transparent 42%),var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:24px 16px}h1{margin:0;font-size:30px;letter-spacing:-.035em}h2{font-size:17px;margin:0 0 12px;letter-spacing:-.01em}p{color:var(--mute);margin:4px 0 16px}
+select{font:inherit;padding:8px 11px;margin:0 8px 12px 0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 6px rgba(37,52,91,.04)}
+select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input[type=file]::file-selector-button{font:inherit;color:var(--ink);background:var(--table-head);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-right:8px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}.grid .box{margin:0}
+.box b.n{font-size:28px;color:var(--blue);display:block;letter-spacing:-.025em}
+.row{display:grid;grid-template-columns:90px 1fr 74px;gap:8px;align-items:center;margin:8px 0}
+.row>div{background:var(--track);border-radius:999px;overflow:hidden}
+.bar{height:12px;background:linear-gradient(90deg,var(--blue),var(--blue-soft));border-radius:999px}.gold .bar{background:linear-gradient(90deg,var(--gold),var(--gold-soft))}
+.scroll{overflow-x:auto;border-radius:8px}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}th{background:var(--table-head);color:var(--mute);font-size:13px;font-weight:650}tr:hover td{background:var(--table-head)}
+@media(prefers-reduced-motion:no-preference){select,input[type=file]::file-selector-button,.box,.bar{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease}}
+</style></head><body><main>
+<h1>DataLink</h1><p>Placement analytics linking student, company and offer records. All data is made up.</p>
+<p><label>Load students.csv, companies.csv and offers.csv together: <input type="file" id="f" accept=".csv" multiple></label> <span id="msg" role="status">Showing built-in sample data.</span></p>
+<select id="b" aria-label="Branch"></select><select id="y" aria-label="Batch year"></select>
+<div class="grid" id="kpi"></div>
+<div class="grid"><div class="box"><h2>Placement rate by branch</h2><div id="br"></div></div><div class="box gold"><h2>Offers by company</h2><div id="co"></div></div></div>
+<div class="box"><h2>Linked records (first 10)</h2><div class="scroll"><table id="t"></table></div></div>
+</main><script>
+const B=["CSE","IT","ECE","EEE","Mechanical"],C=[["TCS",3.6],["Infosys",4.2],["Wipro",3.8],["Capgemini",4.5],["Accenture",6.5],["Amazon",18]];
+let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
+const students=[],offers=[];
+for(let i=1;i<=400;i++){const st={id:"S"+String(i).padStart(3,"0"),branch:B[Math.floor(r()*5)],year:r()<.5?2025:2026,cgpa:+(6+r()*3.8).toFixed(1)};students.push(st);
+ const bi=B.indexOf(st.branch);
+ if(r()<.3+(st.cgpa-6)*.13+(bi<2?.12:0)){let k=Math.floor(r()*5);if(st.cgpa>8.8&&r()<.25)k=5;offers.push({sid:st.id,company:k,lpa:+(C[k][1]*(.95+r()*.2)).toFixed(1)})}}
+const byId=Object.fromEntries(offers.map(o=>[o.sid,o]));
+const $=id=>document.getElementById(id);
+$("b").innerHTML=["All branches",...B].map(x=>`<option>${x}</option>`).join("");
+$("y").innerHTML=["All years",2025,2026].map(x=>`<option>${x}</option>`).join("");
+const rate=a=>a.length?Math.round(a.filter(x=>byId[x.id]).length/a.length*100):0;
+const bars=(d,u)=>{const m=Math.max(1,...d.map(x=>x[1]));return d.map(([n,v])=>`<div class="row"><span>${n}</span><div><div class="bar" style="width:${v/m*100}%"></div></div><span>${v}${u}</span></div>`).join("")};
+function draw(){
+ const yr=students.filter(x=>$("y").selectedIndex==0||x.year==$("y").value);
+ const a=yr.filter(x=>$("b").selectedIndex==0||x.branch==$("b").value);
+ const o=a.map(x=>byId[x.id]).filter(Boolean),p=o.map(x=>x.lpa);
+ $("kpi").innerHTML=[["Students",a.length],["Placement rate",rate(a)+"%"],["Average package",(p.reduce((t,v)=>t+v,0)/(p.length||1)).toFixed(1)+" LPA"],["Highest package",Math.max(0,...p)+" LPA"]].map(([l,v])=>`<div class="box">${l}<b class="n">${v}</b></div>`).join("");
+ $("br").innerHTML=bars(B.map(n=>[n,rate(yr.filter(x=>x.branch==n))]),"%");
+ $("co").innerHTML=bars(C.map((c,i)=>[c[0],o.filter(x=>x.company==i).length]),"");
+ $("t").innerHTML="<tr><th>Student ID<th>Branch<th>Batch<th>CGPA<th>Company<th>Package (LPA)</tr>"+a.slice(0,10).map(x=>{const f=byId[x.id];return`<tr><td>${x.id}<td>${x.branch}<td>${x.year}<td>${x.cgpa}<td>${f?C[f.company][0]:"Not placed"}<td>${f?f.lpa:"–"}`}).join("");
+}
+$("b").onchange=$("y").onchange=draw;draw();
+const esc=v=>v.replace(/[<>&"]/g,"");
+const parse=t=>{const[h,...rows]=t.trim().split(/\r?\n/).map(l=>l.split(",").map(v=>esc(v.trim())));return rows.map(x=>Object.fromEntries(h.map((k,i)=>[k,x[i]])))};
+$("f").onchange=async e=>{try{
+ const d={};for(const f of e.target.files){const a=parse(await f.text());const k=a[0].company_name!==undefined?"c":a[0].package_lpa!==undefined?"o":a[0].cgpa!==undefined?"s":null;if(k)d[k]=a}
+ if(!d.s||!d.c||!d.o)throw 0;
+ C.splice(0,C.length,...d.c.map(c=>[c.company_name,0]));
+ students.splice(0,students.length,...d.s.map(x=>({id:x.student_id,branch:x.branch,year:+x.batch_year,cgpa:x.cgpa})));
+ for(const k in byId)delete byId[k];
+ d.o.forEach(o=>byId[o.student_id]={company:d.c.findIndex(c=>c.company_id==o.company_id),lpa:+o.package_lpa});
+ B.splice(0,B.length,...new Set(students.map(x=>x.branch)));
+ $("b").innerHTML=["All branches",...B].map(x=>`<option>${x}</option>`).join("");
+ $("y").innerHTML=["All years",...[...new Set(students.map(x=>x.year))].sort()].map(x=>`<option>${x}</option>`).join("");
+ draw();$("msg").textContent="Showing your CSV data.";
+}catch(err){$("msg").textContent="Could not load. Select all three CSV files together."}};
+</script></body></html>
